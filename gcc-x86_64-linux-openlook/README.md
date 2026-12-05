@@ -8,8 +8,8 @@ A reusable **Linux x86_64 OpenLook and XView development base** on Ubuntu 22.04.
 It extends the X11 toolchain with the CMake-native
 [`retro-vault/open-look`](https://github.com/retro-vault/open-look) SDK.
 
-Image **1.5.0** builds [OpenLook v0.5.0](https://github.com/retro-vault/open-look/releases/tag/v0.5.0)
-from pinned commit `4af207984537f7f895ca06616ef07c1d79236694`.
+Image **1.6.0** builds [OpenLook v0.6.0](https://github.com/retro-vault/open-look/releases/tag/v0.6.0)
+from pinned commit `4b8bfb184bdb2cf7c8bcaf0a4a98440314a0a4c7`.
 The SDK and runtime remain under `/usr/openwin`; configuration now lives in
 `/etc/openlook` and runtime assets in `/usr/openwin/share/openlook`.
 Both the runtime and upstream's separate Development component are installed.
@@ -69,7 +69,7 @@ MosaiX may require `-e MOSAIX_DISABLE_SANDBOX=1` with Docker's default seccomp
 policy; use that option only for trusted development content because it disables
 Chromium's process sandbox.
 
-In v0.5.0, several applications crash during SIGTERM cleanup. Close applications
+In v0.6.0, several applications crash during SIGTERM cleanup. Close applications
 through the window manager for a normal shutdown.
 
 To use an existing host X server instead:
@@ -89,7 +89,7 @@ docker run --rm -it \
 
 ## Native C++ SDK
 
-Image `1.5.0` includes [Native v1.1.0](https://github.com/wischner/native/releases/tag/v1.1.0)
+Image `1.6.0` includes [Native v1.1.5](https://github.com/wischner/native/releases/tag/v1.1.5)
 for `linux-openlook-x86_64` in `/opt/native/linux-openlook-x86_64` (`$NATIVE_SDK`).
 The release archive is SHA-256 pinned and includes `libnative.a`, public headers,
 dependency libraries, `manifest.json`, licenses, and the `Native::Native` CMake target.
@@ -97,3 +97,12 @@ The image build compiles and links a consumer against this installed SDK.
 
 Configure consumers with `-DNative_DIR="$NATIVE_SDK/lib/cmake/Native"`, then
 use `find_package(Native CONFIG REQUIRED)` and link `Native::Native`.
+
+## Packaging
+
+Archive tools: `zip`, `unzip`, `tar`, `gzip`, `bzip2`, `xz`, `zstd`, and `7z`.
+Linux packages: `dpkg-deb`, `dpkg-shlibdeps`, `fakeroot`, `rpmbuild`, `nfpm` 2.49.0, `patchelf`, `chrpath`, `desktop-file-validate`, `appstreamcli`, `lintian`, and `rpmlint`.
+
+```bash
+nfpm pkg -p deb -t app.deb -f nfpm.yaml
+```

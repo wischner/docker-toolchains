@@ -4,10 +4,10 @@
 # - Builds: libspectrum + Fuse (SDL backend) from source
 # - Keeps: bin2tap + wrappers from earlier example
 # - Adds: hdfmonkey plus blank FAT16 HDF images for divIDE/DivMMC/esxDOS
-ARG BASE_IMAGE=wischner/sdcc-z80:latest
+ARG BASE_IMAGE=wischner/sdcc-z80:1.7.0
 FROM ${BASE_IMAGE}
 
-ARG IMG_VERSION=1.3.0
+ARG IMG_VERSION=1.4.0
 ARG HDFMONKEY_REF=master
 
 LABEL org.opencontainers.image.title="sdcc-z80-zx-spectrum" \
@@ -160,3 +160,23 @@ RUN set -e; \
     hdfmonkey get /tmp/smoke.hdf /BIN/SMOKE.TXT /tmp/smoke-roundtrip.txt; \
     cmp /tmp/smoke.txt /tmp/smoke-roundtrip.txt; \
     rm -f /tmp/smoke.hdf /tmp/smoke.txt /tmp/smoke-roundtrip.txt
+
+
+# Packaging self-check: create and list a zip and a 7z, then remove them.
+RUN set -eu; \
+    tmp="$(mktemp -d)"; \
+    printf 'pkgcheck\n' > "${tmp}/payload.txt"; \
+    zip -q "${tmp}/payload.zip" "${tmp}/payload.txt"; \
+    unzip -l "${tmp}/payload.zip"; \
+    if command -v 7z >/dev/null 2>&1; then seven=7z; else seven=7zz; fi; \
+    "$seven" a -bd -bso0 "${tmp}/payload.7z" "${tmp}/payload.txt"; \
+    "$seven" l -bd "${tmp}/payload.7z"; \
+    tar -cf "${tmp}/payload.tar" -C "${tmp}" payload.txt; \
+    gzip -c "${tmp}/payload.txt" > "${tmp}/payload.txt.gz"; \
+    bzip2 -c "${tmp}/payload.txt" > "${tmp}/payload.txt.bz2"; \
+    xz -c "${tmp}/payload.txt" > "${tmp}/payload.txt.xz"; \
+    zstd -q -c "${tmp}/payload.txt" > "${tmp}/payload.txt.zst"; \
+    file "${tmp}/payload.zip" "${tmp}/payload.7z"; \
+    sha256sum "${tmp}/payload.zip" "${tmp}/payload.7z"; \
+    rm -rf "${tmp}"; \
+    echo "Packaging checks passed."

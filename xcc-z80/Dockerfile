@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # XCC Z80 toolchain on lightweight Ubuntu
-ARG IMG_VERSION=2.10.0
+ARG IMG_VERSION=2.11.0
 ARG XYZ_REPO=retro-vault/xyz
 ARG XYZ_VERSION=2.5.1
 
@@ -44,7 +44,7 @@ RUN set -eux; \
 
 FROM ubuntu:24.04
 
-ARG IMG_VERSION=2.10.0
+ARG IMG_VERSION=2.11.0
 ARG XYZ_REPO=retro-vault/xyz
 ARG XYZ_VERSION=2.5.1
 LABEL org.opencontainers.image.title="xcc-z80" \
@@ -65,7 +65,9 @@ COPY --from=xyz-builder /opt/x/ /opt/x/
 
 RUN set -eux; \
     apt-get update; \
-    apt-get install -y --no-install-recommends ca-certificates curl libstdc++6 python3; \
+    apt-get install -y --no-install-recommends \
+        ca-certificates curl libstdc++6 python3 \
+        zip unzip tar gzip bzip2 xz-utils zstd 7zip file; \
     rm -rf /var/lib/apt/lists/*; \
     test "$(sed 's/^v//' /opt/x/.version)" = "${XYZ_VERSION#v}"; \
     mkdir -p /etc/profile.d; \
@@ -169,3 +171,23 @@ RUN set -eux; \
     xprog --help >/dev/null; \
     xcc --version; \
     rm -f /tmp/hello.c /tmp/medium-model.c /tmp/hello.rel /tmp/hello.xl /tmp/medium-model.xl /tmp/hello.bin
+
+
+# Packaging self-check: create and list a zip and a 7z, then remove them.
+RUN set -eu; \
+    tmp="$(mktemp -d)"; \
+    printf 'pkgcheck\n' > "${tmp}/payload.txt"; \
+    zip -q "${tmp}/payload.zip" "${tmp}/payload.txt"; \
+    unzip -l "${tmp}/payload.zip"; \
+    if command -v 7z >/dev/null 2>&1; then seven=7z; else seven=7zz; fi; \
+    "$seven" a -bd -bso0 "${tmp}/payload.7z" "${tmp}/payload.txt"; \
+    "$seven" l -bd "${tmp}/payload.7z"; \
+    tar -cf "${tmp}/payload.tar" -C "${tmp}" payload.txt; \
+    gzip -c "${tmp}/payload.txt" > "${tmp}/payload.txt.gz"; \
+    bzip2 -c "${tmp}/payload.txt" > "${tmp}/payload.txt.bz2"; \
+    xz -c "${tmp}/payload.txt" > "${tmp}/payload.txt.xz"; \
+    zstd -q -c "${tmp}/payload.txt" > "${tmp}/payload.txt.zst"; \
+    file "${tmp}/payload.zip" "${tmp}/payload.7z"; \
+    sha256sum "${tmp}/payload.zip" "${tmp}/payload.7z"; \
+    rm -rf "${tmp}"; \
+    echo "Packaging checks passed."

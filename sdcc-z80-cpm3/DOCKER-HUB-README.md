@@ -155,3 +155,11 @@ Use `wischner/sdcc-z80` when you only want the generic SDCC Z80 compiler/simulat
 
 Contributions are welcome. Please open an issue or pull request:
 <https://github.com/wischner/docker-toolchains>
+
+## Packaging
+
+Archive tools on `PATH`: `zip`, `unzip`, `tar`, `gzip`, `bzip2`, `xz`, `zstd`, 7-Zip (`7z` or `7zz`), `file`, and `sha256sum`.
+
+```bash
+zip app.zip app.bin
+```

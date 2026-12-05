@@ -9,7 +9,7 @@ Current image version: `1.12.0`
 
 ## What the image contains
 
-The image is based on `wischner/sdcc-z80:latest` and adds the Partner-specific pieces on top of it.
+The image is based on `wischner/sdcc-z80:1.7.0` and adds the Partner-specific pieces on top of it.
 
 Included tools:
 
@@ -184,7 +184,7 @@ idp-mcp --model gdp --hdd ./partner-g.img
 docker run --rm -it \
   --user "$(id -u):$(id -g)" \
   -v "$(pwd)":/work -w /work \
-  wischner/sdcc-z80-idp:1.12.0 \
+  wischner/sdcc-z80-idp:1.13.0 \
   bash
 ```
 
@@ -207,7 +207,7 @@ Compile:
 docker run --rm -it \
   --user "$(id -u):$(id -g)" \
   -v "$(pwd)":/work -w /work \
-  wischner/sdcc-z80-idp:1.12.0 \
+  wischner/sdcc-z80-idp:1.13.0 \
   sdcc -o hello.ihx hello.c
 ```
 
@@ -217,7 +217,7 @@ Convert to a CP/M `.com` file:
 docker run --rm -it \
   --user "$(id -u):$(id -g)" \
   -v "$(pwd)":/work -w /work \
-  wischner/sdcc-z80-idp:1.12.0 \
+  wischner/sdcc-z80-idp:1.13.0 \
   sdobjcopy -I ihex -O binary hello.ihx hello.com
 ```
 
@@ -242,7 +242,7 @@ Compile and link:
 docker run --rm -it \
   --user "$(id -u):$(id -g)" \
   -v "$(pwd)":/work -w /work \
-  wischner/sdcc-z80-idp:1.12.0 \
+  wischner/sdcc-z80-idp:1.13.0 \
   sdcc -o demo.ihx demo.c -l ugpx
 ```
 
@@ -254,7 +254,7 @@ Create an empty floppy image:
 docker run --rm -it \
   --user "$(id -u):$(id -g)" \
   -v "$(pwd)":/work -w /work \
-  wischner/sdcc-z80-idp:1.12.0 \
+  wischner/sdcc-z80-idp:1.13.0 \
   cpmdisk create partner-floppy.img idpfdd --label PARTNER --datestamp
 ```
 
@@ -264,7 +264,7 @@ Add a compiled file:
 docker run --rm -it \
   --user "$(id -u):$(id -g)" \
   -v "$(pwd)":/work -w /work \
-  wischner/sdcc-z80-idp:1.12.0 \
+  wischner/sdcc-z80-idp:1.13.0 \
   cpmdisk add partner-floppy.img -u 0 hello.com
 ```
 
@@ -274,7 +274,7 @@ Inspect the result:
 docker run --rm -it \
   --user "$(id -u):$(id -g)" \
   -v "$(pwd)":/work -w /work \
-  wischner/sdcc-z80-idp:1.12.0 \
+  wischner/sdcc-z80-idp:1.13.0 \
   cpmdisk info partner-floppy.img
 ```
 
@@ -282,7 +282,7 @@ docker run --rm -it \
 docker run --rm -it \
   --user "$(id -u):$(id -g)" \
   -v "$(pwd)":/work -w /work \
-  wischner/sdcc-z80-idp:1.12.0 \
+  wischner/sdcc-z80-idp:1.13.0 \
   cpmdisk list partner-floppy.img -u 0
 ```
 
@@ -292,7 +292,7 @@ docker run --rm -it \
 docker run --rm -it \
   --user "$(id -u):$(id -g)" \
   -v "$(pwd)":/work -w /work \
-  wischner/sdcc-z80-idp:1.12.0 \
+  wischner/sdcc-z80-idp:1.13.0 \
   snatch --help
 ```
 
@@ -343,3 +343,11 @@ This image contains software from multiple upstream projects. License terms are 
 - SDCC: GPL-2.0-or-later
 - Alpine packages: various open source licenses
 - bundled upstream libraries and tools: see their respective repositories and release artifacts
+
+## Packaging
+
+Archive tools on `PATH`: `zip`, `unzip`, `tar`, `gzip`, `bzip2`, `xz`, `zstd`, 7-Zip (`7z` or `7zz`), `file`, and `sha256sum`.
+
+```bash
+zip app.zip app.bin
+```

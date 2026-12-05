@@ -123,18 +123,18 @@ available for reproducible builds.
 
 ## Native C++ SDKs
 
-The following images include [Native v1.1.0](https://github.com/wischner/native/releases/tag/v1.1.0):
+The following images include [Native v1.1.5](https://github.com/wischner/native/releases/tag/v1.1.5):
 
 | Image | Version | Native backend |
 | --- | --- | --- |
-| `gcc-x86_64-linux-x11` | `1.7.0` | X11 / Athena |
-| `gcc-x86_64-gemix` | `1.7.0` | GEMix hosted and gemd |
-| `gcc-x86_64-linux-sdl` | `1.4.0` | SDL2 |
-| `gcc-x86_64-linux-motif` | `1.5.0` | OpenMotif |
-| `gcc-x86_64-linux-openlook` | `1.5.0` | OpenLook / XView |
-| `gcc-x86_64-linux-window-maker` | `1.5.0` | Window Maker / WINGs |
-| `gcc-x86_64-windows-mingw-w64` | `1.2.0` | Windows |
-| `gcc-x86_64-haiku` | `1.3.0` | Haiku |
+| `gcc-x86_64-linux-x11` | `1.8.0` | X11 / Athena |
+| `gcc-x86_64-gemix` | `1.8.0` | GEMix hosted and gemd |
+| `gcc-x86_64-linux-sdl` | `1.5.0` | SDL2 |
+| `gcc-x86_64-linux-motif` | `1.6.0` | OpenMotif |
+| `gcc-x86_64-linux-openlook` | `1.6.0` | OpenLook / XView |
+| `gcc-x86_64-linux-window-maker` | `1.6.0` | Window Maker / WINGs |
+| `gcc-x86_64-windows-mingw-w64` | `1.3.0` | Windows |
+| `gcc-x86_64-haiku` | `1.4.0` | Haiku |
 
 Each SDK includes public headers, `libnative.a`, dependency libraries, licenses,
 and the `Native::Native` CMake target. Except for GEMix, configure applications
@@ -145,6 +145,16 @@ prefixes. GEMix rebuilds Native from the pinned release commit against its GEM
 libraries; the other images install SHA-256-pinned upstream release archives.
 Every image compiles and links an SDK consumer during its build.
 
+## Packaging
+
+Every image can create and unpack zip, tar, gzip, bzip2, xz, zstd, and 7-Zip archives, and it includes `file` and `sha256sum`. The 7-Zip command is `7z` on Ubuntu and `7z` or `7zz` on Alpine.
+
+Linux desktop images (`gcc-x86_64-linux-*` and `gcc-x86_64-gemix`) also include `dpkg-deb`, `fakeroot`, `rpmbuild`, nFPM 2.49.0, `patchelf`, `chrpath`, `desktop-file-validate`, `appstreamcli`, `lintian`, and `rpmlint`. Those packages are installed in `gcc-x86_64-linux-x11` and inherited by the images based on `wischner/gcc-x86_64-linux-x11:1.8.0`.
+
+`gcc-x86_64-windows-mingw-w64` adds `wixl`, `msiinfo`, `msibuild`, and `gcab` beside the existing `makensis` and `osslsigncode` tools. `gcc-x86_64-haiku` provides `package` and `package_repo` for `.hpkg` files (`haiku-package` remains the `package` program). `gcc-m68k-amiga` provides `lha` to create `.lha` archives and keeps `lhasa` and `xdftool`.
+
+CP/M disk images stay on the images' own `cpmdisk` tool. ZX Spectrum `.tap` files and CPC `.dsk` / `.cdt` files stay on the existing `bin2tap`, `ihx2tap`, `xprog`, and `iDSK` commands. No `cpmtools` package is installed.
+
 ## Usage
 
 The examples mount your current working directory at `/work` in the container.
@@ -153,7 +163,7 @@ The examples mount your current working directory at `/work` in the container.
 ```bash
 docker run --rm -it \
   -v "$PWD":/work -w /work \
-  wischner/gcc-arm-none-eabi:1.2.0 \
+  wischner/gcc-arm-none-eabi:1.3.0 \
   arm-none-eabi-gcc -mcpu=cortex-m3 -mthumb -Os \
     -ffunction-sections -fdata-sections \
     -Wl,--gc-sections -nostartfiles -specs=nosys.specs \
@@ -166,7 +176,7 @@ docker run --rm -it \
 docker run --rm -it --privileged \
   -v /dev/bus/usb:/dev/bus/usb \
   -v "$PWD":/work -w /work \
-  wischner/gcc-arm-none-eabi-rpi-pico:1.2.0 bash
+  wischner/gcc-arm-none-eabi-rpi-pico:1.3.0 bash
 
 # Build a project (SDK baked at /opt/pico-sdk)
 cmake -S . -B build -DPICO_SDK_PATH=/opt/pico-sdk -DPICO_BOARD=pico_w

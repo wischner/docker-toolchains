@@ -151,3 +151,11 @@ names the installed compiler release and moves independently.
 
 The CPC firmware ROMs are the freely redistributable English images fetched and
 checksummed by `amstrad-cpc-mcp`'s own `fetch-roms.sh` during the build.
+
+## Packaging
+
+Archive tools on `PATH`: `zip`, `unzip`, `tar`, `gzip`, `bzip2`, `xz`, `zstd`, 7-Zip (`7z` or `7zz`), `file`, and `sha256sum`.
+
+```bash
+zip app.zip app.bin
+```

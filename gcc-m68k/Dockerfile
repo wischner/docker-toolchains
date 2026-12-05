@@ -62,7 +62,7 @@ RUN rm -rf /tmp/build && \
 
 FROM alpine:3.23
 
-ARG IMG_VERSION=1.2.0
+ARG IMG_VERSION=1.3.0
 
 LABEL org.opencontainers.image.title="gcc-m68k" \
       org.opencontainers.image.description="Modern GCC m68k-elf bare-metal C/C++ toolchain with GNU Binutils and libgcc on Alpine." \
@@ -77,7 +77,8 @@ ENV PREFIX=/opt/m68k-elf \
 
 RUN apk add --no-cache \
     bash ca-certificates cmake file git gmp isl26 make mpc1 mpfr4 ninja perl \
-    pkgconf python3 zlib zstd-libs
+    pkgconf python3 zlib zstd-libs \
+    zip unzip tar gzip bzip2 xz zstd 7zip coreutils
 
 SHELL ["/bin/bash", "-euxo", "pipefail", "-c"]
 
@@ -100,3 +101,23 @@ RUN for tool in gcc g++ cpp as ld ar ranlib nm objcopy objdump readelf size stri
       -c /tmp/modern.cpp -o /tmp/modern.o && \
     "${TARGET}-objdump" -f /tmp/modern.o | grep -q 'm68k' && \
     rm /tmp/modern.cpp /tmp/modern.o
+
+
+# Packaging self-check: create and list a zip and a 7z, then remove them.
+RUN set -eu; \
+    tmp="$(mktemp -d)"; \
+    printf 'pkgcheck\n' > "${tmp}/payload.txt"; \
+    zip -q "${tmp}/payload.zip" "${tmp}/payload.txt"; \
+    unzip -l "${tmp}/payload.zip"; \
+    if command -v 7z >/dev/null 2>&1; then seven=7z; else seven=7zz; fi; \
+    "$seven" a -bd -bso0 "${tmp}/payload.7z" "${tmp}/payload.txt"; \
+    "$seven" l -bd "${tmp}/payload.7z"; \
+    tar -cf "${tmp}/payload.tar" -C "${tmp}" payload.txt; \
+    gzip -c "${tmp}/payload.txt" > "${tmp}/payload.txt.gz"; \
+    bzip2 -c "${tmp}/payload.txt" > "${tmp}/payload.txt.bz2"; \
+    xz -c "${tmp}/payload.txt" > "${tmp}/payload.txt.xz"; \
+    zstd -q -c "${tmp}/payload.txt" > "${tmp}/payload.txt.zst"; \
+    file "${tmp}/payload.zip" "${tmp}/payload.7z"; \
+    sha256sum "${tmp}/payload.zip" "${tmp}/payload.7z"; \
+    rm -rf "${tmp}"; \
+    echo "Packaging checks passed."

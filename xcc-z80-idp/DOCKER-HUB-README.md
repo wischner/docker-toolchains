@@ -11,7 +11,7 @@ map, Snatch, and cpmdisk.
 CP/M 3 is the default target. The only other installed target is `emu`.
 
 ```bash
-export IMAGE=wischner/xcc-z80-idp:2.11.0
+export IMAGE=wischner/xcc-z80-idp:2.12.0
 ```
 
 ## Quick start
@@ -281,3 +281,11 @@ XCC's Z80 target headers and native CP/M 3 runtime remain installed.
 
 Contributions are welcome. Please open an issue or pull request:
 <https://github.com/wischner/docker-toolchains>
+
+## Packaging
+
+Archive tools on `PATH`: `zip`, `unzip`, `tar`, `gzip`, `bzip2`, `xz`, `zstd`, 7-Zip (`7z` or `7zz`), `file`, and `sha256sum`.
+
+```bash
+zip app.zip app.bin
+```

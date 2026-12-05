@@ -74,7 +74,7 @@ Contributions are welcome. Please open an issue or pull request:
 
 This release moves to Ubuntu 24.04 and MinGW GCC 13 to match Native's C++ runtime ABI.
 
-Image `1.2.0` includes [Native v1.1.0](https://github.com/wischner/native/releases/tag/v1.1.0)
+Image `1.3.0` includes [Native v1.1.5](https://github.com/wischner/native/releases/tag/v1.1.5)
 for `windows-mingw-x86_64` in `/opt/native/windows-mingw-x86_64` (`$NATIVE_SDK`).
 The release archive is SHA-256 pinned and includes `libnative.a`, public headers,
 dependency libraries, `manifest.json`, licenses, and the `Native::Native` CMake target.
@@ -85,3 +85,12 @@ use `find_package(Native CONFIG REQUIRED)` and link `Native::Native`.
 Cross-compile with `-DCMAKE_TOOLCHAIN_FILE=/opt/toolchains/mingw-w64-x86_64.cmake`.
 Deploy the SDK runtime DLLs with the application; WinUI applications require
 Windows App Runtime 1.8 (x64) on the destination.
+
+## Packaging
+
+Archive tools: `zip`, `unzip`, `tar`, `gzip`, `bzip2`, `xz`, `zstd`, and `7z`.
+Windows packages: `makensis`, `osslsigncode`, `wixl`, `msiinfo`, `msibuild`, and `gcab`.
+
+```bash
+wixl -o app.msi app.wxs && msiinfo tables app.msi
+```

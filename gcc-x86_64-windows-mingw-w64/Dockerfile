@@ -1,7 +1,7 @@
 # GCC x86_64 Windows MinGW-w64 cross-compilation toolchain (Ubuntu 24.04)
 FROM ubuntu:24.04
 
-ARG IMG_VERSION=1.2.0
+ARG IMG_VERSION=1.3.0
 ARG MINGW_TRIPLET=x86_64-w64-mingw32
 
 LABEL org.opencontainers.image.title="gcc-x86_64-windows-mingw-w64" \
@@ -13,7 +13,7 @@ LABEL org.opencontainers.image.title="gcc-x86_64-windows-mingw-w64" \
 
 ENV DEBIAN_FRONTEND=noninteractive
 
-# Native v1.1.0 is built with GCC 13; Ubuntu 24.04 supplies the matching
+# Native v1.1.5 is built with GCC 13; Ubuntu 24.04 supplies the matching
 # MinGW C++ ABI needed to link its release SDK.
 # Core build tools, MinGW-w64 cross toolchain, common cross-target libraries,
 # and practical Windows packaging/signing/testing helpers.
@@ -50,6 +50,13 @@ RUN apt-get update && apt-get install -y \
     nsis \
     osslsigncode \
     wine64 \
+    gzip \
+    bzip2 \
+    zstd \
+    7zip \
+    msitools \
+    wixl \
+    gcab \
     && rm -rf /var/lib/apt/lists/*
 
 # Ensure canonical compiler command names exist for docs/scripts and prefer
@@ -105,8 +112,8 @@ RUN echo "=== Compiler ===" && gcc --version | head -1 \
 
 
 # Pinned Native release SDK: public headers, libraries, CMake package and notices.
-ARG NATIVE_VERSION=v1.1.0
-ARG NATIVE_SHA256=82b14a34e3691041bf21245ac67c161d83a4d9964533ae9f1fe54e0d44af4e25
+ARG NATIVE_VERSION=v1.1.5
+ARG NATIVE_SHA256=a22a5648305dfd026a76f43f508e922ce5811df5dc98c749c31280b88149da90
 ENV NATIVE_SDK=/opt/native/windows-mingw-x86_64
 ADD --checksum=sha256:${NATIVE_SHA256} https://github.com/wischner/native/releases/download/${NATIVE_VERSION}/native-${NATIVE_VERSION}-windows-mingw-x86_64-sdk.tar.gz /tmp/native-sdk.tar.gz
 RUN set -eux; \
@@ -146,3 +153,49 @@ RUN set -eux; \
 LABEL org.opencontainers.image.native.version="${NATIVE_VERSION}" \
       org.opencontainers.image.native.sdk="windows-mingw-x86_64" \
       org.opencontainers.image.native.sha256="${NATIVE_SHA256}"
+
+
+# Packaging self-check: one-file MSI, a cabinet, a zip, and a 7z.
+RUN set -eu; \
+    tmp="$(mktemp -d)"; \
+    cd "${tmp}"; \
+    printf 'pkgcheck\n' > payload.txt; \
+    printf '%s\n' \
+      '<?xml version="1.0" encoding="UTF-8"?>' \
+      '<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">' \
+      '  <Product Id="*" Name="pkgcheck" Language="1033" Version="1.0.0.0" Manufacturer="Wischner" UpgradeCode="6B8E2C10-1F4A-4D3E-9C2B-0A5D7E8F1234">' \
+      '    <Package InstallerVersion="200" Compressed="yes"/>' \
+      '    <Media Id="1" Cabinet="pkgcheck.cab" EmbedCab="yes"/>' \
+      '    <Directory Id="TARGETDIR" Name="SourceDir">' \
+      '      <Directory Id="ProgramFilesFolder" Name="PFiles">' \
+      '        <Directory Id="INSTALLDIR" Name="pkgcheck">' \
+      '          <Component Id="Payload" Guid="6B8E2C10-1F4A-4D3E-9C2B-0A5D7E8F1235">' \
+      '            <File Id="PayloadTxt" Name="payload.txt" Source="payload.txt" KeyPath="yes"/>' \
+      '          </Component>' \
+      '        </Directory>' \
+      '      </Directory>' \
+      '    </Directory>' \
+      '    <Feature Id="ProductFeature" Title="pkgcheck" Level="1">' \
+      '      <ComponentRef Id="Payload"/>' \
+      '    </Feature>' \
+      '  </Product>' \
+      '</Wix>' > pkgcheck.wxs; \
+    wixl -o pkgcheck.msi pkgcheck.wxs; \
+    msiinfo tables pkgcheck.msi; \
+    command -v msibuild >/dev/null; \
+    gcab -c payload.cab payload.txt; \
+    gcab -t payload.cab; \
+    zip -q payload.zip payload.txt; \
+    unzip -l payload.zip; \
+    7z a -bd -bso0 payload.7z payload.txt; \
+    7z l -bd payload.7z; \
+    tar -cf payload.tar payload.txt; \
+    gzip -c payload.txt > payload.txt.gz; \
+    bzip2 -c payload.txt > payload.txt.bz2; \
+    xz -c payload.txt > payload.txt.xz; \
+    zstd -q -c payload.txt > payload.txt.zst; \
+    file pkgcheck.msi payload.zip payload.7z; \
+    sha256sum payload.zip pkgcheck.msi; \
+    cd /; \
+    rm -rf "${tmp}"; \
+    echo "Packaging checks passed."

@@ -168,7 +168,7 @@ Contributions are welcome. Please open an issue or pull request:
 
 ## Native C++ SDK
 
-Image `1.3.0` includes [Native v1.1.0](https://github.com/wischner/native/releases/tag/v1.1.0)
+Image `1.4.0` includes [Native v1.1.5](https://github.com/wischner/native/releases/tag/v1.1.5)
 for `haiku-x86_64` in `/opt/native/haiku-x86_64` (`$NATIVE_SDK`).
 The release archive is SHA-256 pinned and includes `libnative.a`, public headers,
 dependency libraries, `manifest.json`, licenses, and the `Native::Native` CMake target.
@@ -178,3 +178,12 @@ Configure consumers with `-DNative_DIR="$NATIVE_SDK/lib/cmake/Native"`, then
 use `find_package(Native CONFIG REQUIRED)` and link `Native::Native`.
 Cross-compile with `-DCMAKE_TOOLCHAIN_FILE=/opt/toolchains/haiku-x86_64.cmake`.
 The resulting executable runs on Haiku, not the Linux build host.
+
+## Packaging
+
+Archive tools: `zip`, `unzip`, `tar`, `gzip`, `bzip2`, `xz`, `zstd`, and `7z`.
+Haiku packages: `package` and `package_repo`. `haiku-package` is the same `package` program.
+
+```bash
+package create -C myapp myapp.hpkg && package list myapp.hpkg
+```

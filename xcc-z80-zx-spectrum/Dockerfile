@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-ARG BASE_IMAGE=wischner/xcc-z80:2.10.0
+ARG BASE_IMAGE=wischner/xcc-z80:2.11.0
 
 # Assemble the current ZX Spectrum target libraries with XCC itself.
 FROM ${BASE_IMAGE} AS library-builder
@@ -156,7 +156,7 @@ RUN set -eux; \
 
 FROM ${BASE_IMAGE}
 
-ARG IMG_VERSION=2.10.0
+ARG IMG_VERSION=2.11.0
 ARG XYZ_VERSION=2.5.1
 ARG LIBGPX_REF=main
 ARG LIBSQUID_REF=main
@@ -338,3 +338,23 @@ RUN set -eux; \
       /tmp/zx-esxdos-smoke.c /tmp/zx-esxdos-smoke.bin /tmp/zx-esxdos-smoke.rom \
       /tmp/zx-esxdos-smoke.ide /tmp/zx-smoke.hdf /tmp/zx-smoke-roundtrip.bin /tmp/zx-blank.hdf; \
     xcc --version
+
+
+# Packaging self-check: create and list a zip and a 7z, then remove them.
+RUN set -eu; \
+    tmp="$(mktemp -d)"; \
+    printf 'pkgcheck\n' > "${tmp}/payload.txt"; \
+    zip -q "${tmp}/payload.zip" "${tmp}/payload.txt"; \
+    unzip -l "${tmp}/payload.zip"; \
+    if command -v 7z >/dev/null 2>&1; then seven=7z; else seven=7zz; fi; \
+    "$seven" a -bd -bso0 "${tmp}/payload.7z" "${tmp}/payload.txt"; \
+    "$seven" l -bd "${tmp}/payload.7z"; \
+    tar -cf "${tmp}/payload.tar" -C "${tmp}" payload.txt; \
+    gzip -c "${tmp}/payload.txt" > "${tmp}/payload.txt.gz"; \
+    bzip2 -c "${tmp}/payload.txt" > "${tmp}/payload.txt.bz2"; \
+    xz -c "${tmp}/payload.txt" > "${tmp}/payload.txt.xz"; \
+    zstd -q -c "${tmp}/payload.txt" > "${tmp}/payload.txt.zst"; \
+    file "${tmp}/payload.zip" "${tmp}/payload.7z"; \
+    sha256sum "${tmp}/payload.zip" "${tmp}/payload.7z"; \
+    rm -rf "${tmp}"; \
+    echo "Packaging checks passed."

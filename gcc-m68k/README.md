@@ -27,7 +27,7 @@ has the Amiga ABI, NDK, runtimes, and full target libraries.
 ```bash
 docker run --rm -it \
   -v "$PWD":/work -w /work \
-  wischner/gcc-m68k:1.2.0 \
+  wischner/gcc-m68k:1.3.0 \
   bash
 ```
 
@@ -45,3 +45,11 @@ m68k-elf-objcopy -O binary app.elf app.bin
 
 Issues and pull requests are welcome at
 <https://github.com/wischner/docker-toolchains>.
+
+## Packaging
+
+Archive tools on `PATH`: `zip`, `unzip`, `tar`, `gzip`, `bzip2`, `xz`, `zstd`, 7-Zip (`7z` or `7zz`), `file`, and `sha256sum`.
+
+```bash
+zip app.zip app.bin
+```

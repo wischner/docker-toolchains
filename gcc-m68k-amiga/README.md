@@ -46,7 +46,7 @@ and installed Python package versions are retained under
 ```bash
 docker run --rm -it \
   -v "$PWD":/work -w /work \
-  wischner/gcc-m68k-amiga:1.1.0 \
+  wischner/gcc-m68k-amiga:1.2.0 \
   bash
 ```
 
@@ -164,3 +164,12 @@ docker build --build-arg INSTALL_ALL_SDKS=0 -t gcc-m68k-amiga \
 Some bundled components and third-party SDKs have their own redistribution or
 use terms. Review `/usr/share/doc/amiga-toolchain` and the upstream component
 licenses, plus `/opt/amiga-host-tools/share`, before redistributing the image.
+
+## Packaging
+
+Archive tools: `zip`, `unzip`, `tar`, `gzip`, `bzip2`, `xz`, `zstd`, and `7z`.
+`lha` (jlha-utils) creates Aminet `.lha` archives. `lhasa` extracts them, and `xdftool` writes ADF images.
+
+```bash
+lha c release.lha demo
+```

@@ -88,3 +88,12 @@ docker run --rm -it \
 
 Contributions are welcome. Please open an issue or pull request:
 <https://github.com/wischner/docker-toolchains>
+
+## Packaging
+
+Archive tools: `zip`, `unzip`, `tar`, `gzip`, `bzip2`, `xz`, `zstd`, and `7z`.
+Linux packages: `dpkg-deb`, `dpkg-shlibdeps`, `fakeroot`, `rpmbuild`, `nfpm` 2.49.0, `patchelf`, `chrpath`, `desktop-file-validate`, `appstreamcli`, `lintian`, and `rpmlint`.
+
+```bash
+nfpm pkg -p deb -t app.deb -f nfpm.yaml
+```

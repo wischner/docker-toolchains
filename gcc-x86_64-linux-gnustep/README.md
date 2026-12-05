@@ -66,3 +66,12 @@ docker run --rm -it \
 ## Relationship to other images
 
 `wischner/gcc-x86_64-linux-gnustep` extends `wischner/gcc-x86_64-linux-x11` and complements `wischner/gcc-x86_64-linux-motif` for a different legacy desktop toolkit and application framework.
+
+## Packaging
+
+Archive tools: `zip`, `unzip`, `tar`, `gzip`, `bzip2`, `xz`, `zstd`, and `7z`.
+Linux packages: `dpkg-deb`, `dpkg-shlibdeps`, `fakeroot`, `rpmbuild`, `nfpm` 2.49.0, `patchelf`, `chrpath`, `desktop-file-validate`, `appstreamcli`, `lintian`, and `rpmlint`.
+
+```bash
+nfpm pkg -p deb -t app.deb -f nfpm.yaml
+```

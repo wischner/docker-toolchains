@@ -89,7 +89,7 @@ Z80 toolchains. It keeps `float` and 32-bit `long` support while omitting the
 larger `double`, `long long`, and floating-point stdio payloads:
 
 ```text
-IMG_VERSION=2.10.0
+IMG_VERSION=2.11.0
 XYZ_VERSION=2.5.1
 ```
 
@@ -99,3 +99,11 @@ different upstream tag later. `XYZ_VERSION` names the X Compiler Suite release
 that is built into the image, while `IMG_VERSION` versions the image itself, so
 the image tag can advance when its contents change without a new compiler
 release.
+
+## Packaging
+
+Archive tools on `PATH`: `zip`, `unzip`, `tar`, `gzip`, `bzip2`, `xz`, `zstd`, 7-Zip (`7z` or `7zz`), `file`, and `sha256sum`.
+
+```bash
+zip app.zip app.bin
+```

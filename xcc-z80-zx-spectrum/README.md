@@ -7,7 +7,7 @@ files and esxDOS IDE images, provides native ZX libgpx and libsquid libraries,
 and includes the Beepolix music tools, ZX Spectrum MCP emulator, snatch asset
 pipeline, and hdfmonkey for FAT-formatted HDF disk images.
 
-Current image version: `2.10.0`. XCC version: `2.5.1`.
+Current image version: `2.11.0`. XCC version: `2.5.1`.
 
 ## Complete image contents
 
@@ -277,7 +277,7 @@ Mount a project and open a shell:
 docker run --rm -it \
   --user "$(id -u):$(id -g)" \
   -v "$PWD":/work -w /work \
-  wischner/xcc-z80-zx-spectrum:2.10.0 \
+  wischner/xcc-z80-zx-spectrum:2.11.0 \
   bash
 ```
 
@@ -475,3 +475,11 @@ ZX Spectrum MCP, and hdfmonkey are GPL-3.0 projects. libsquid ships no licence
 file of its own; its upstream README is installed under
 `/opt/zx-spectrum/share/doc/libsquid`. Vendored dependencies retain their own
 licences as documented upstream.
+
+## Packaging
+
+Archive tools on `PATH`: `zip`, `unzip`, `tar`, `gzip`, `bzip2`, `xz`, `zstd`, 7-Zip (`7z` or `7zz`), `file`, and `sha256sum`.
+
+```bash
+zip app.zip app.bin
+```

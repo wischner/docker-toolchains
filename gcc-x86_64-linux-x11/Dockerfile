@@ -1,9 +1,11 @@
 # GCC x86_64 Linux X11 development toolchain (Ubuntu 22.04)
 FROM ubuntu:22.04
 
-ARG IMG_VERSION=1.7.0
+ARG IMG_VERSION=1.8.0
 ARG LIBXAW_VERSION=1.0.16
 ARG LIBXAW_REVISION=0877699c1fb9ef29a2a1e4429b5f77fd5c3adc5c
+ARG NFPM_VERSION=2.49.0
+ARG NFPM_SHA256=2afaa5ffb5e3493402e31e7c67a5a1fb42133e3f66fc315ca0051934125561c7
 
 LABEL org.opencontainers.image.title="gcc-x86_64-linux-x11" \
       org.opencontainers.image.description="GCC x86_64 Linux X11 development base with original Athena widgets, Mesa/OpenGL, and image/font tooling." \
@@ -108,7 +110,32 @@ RUN apt-get update && apt-get install -y \
     ncompress \
     # RPC port mapper
     rpcbind \
+    # Archives and Linux desktop packaging. Derived desktop images
+    # inherit this set.
+    zip \
+    unzip \
+    tar \
+    gzip \
+    bzip2 \
+    xz-utils \
+    zstd \
+    p7zip-full \
+    dpkg-dev \
+    fakeroot \
+    rpm \
+    patchelf \
+    chrpath \
+    desktop-file-utils \
+    appstream \
+    lintian \
+    rpmlint \
     && rm -rf /var/lib/apt/lists/*
+
+# Pinned nFPM release used to build .deb and .rpm packages.
+ADD --checksum=sha256:${NFPM_SHA256} https://github.com/goreleaser/nfpm/releases/download/v${NFPM_VERSION}/nfpm_${NFPM_VERSION}_Linux_x86_64.tar.gz /tmp/nfpm.tar.gz
+RUN tar -xzf /tmp/nfpm.tar.gz -C /usr/local/bin nfpm \
+ && rm -f /tmp/nfpm.tar.gz \
+ && test -x /usr/local/bin/nfpm
 
 COPY packages/libXaw-1.0.16.tar.xz packages/libXaw-1.0.16.tar.xz.sha256 /tmp/libxaw-source/
 
@@ -213,8 +240,8 @@ RUN echo "=== Compiler ===" && gcc --version && g++ --version \
 
 
 # Pinned Native release SDK: public headers, libraries, CMake package and notices.
-ARG NATIVE_VERSION=v1.1.0
-ARG NATIVE_SHA256=b9ff379580dcdc4a56fe55587cffc13d296bf87bf757574bb57d6664c9e75282
+ARG NATIVE_VERSION=v1.1.5
+ARG NATIVE_SHA256=0cd227630af8c67e6c071909bb19393f59456ae2f6623c42d7c57f4d049fe792
 ENV NATIVE_SDK=/opt/native/linux-x11-x86_64
 ADD --checksum=sha256:${NATIVE_SHA256} https://github.com/wischner/native/releases/download/${NATIVE_VERSION}/native-${NATIVE_VERSION}-linux-x11-x86_64-sdk.tar.gz /tmp/native-sdk.tar.gz
 RUN set -eux; \
@@ -256,3 +283,47 @@ RUN set -eux; \
 LABEL org.opencontainers.image.native.version="${NATIVE_VERSION}" \
       org.opencontainers.image.native.sdk="linux-x11-x86_64" \
       org.opencontainers.image.native.sha256="${NATIVE_SHA256}"
+
+
+# Packaging self-check: one-file deb and rpm, plus zip and 7z.
+RUN set -eu; \
+    tmp="$(mktemp -d)"; \
+    printf 'pkgcheck\n' > "${tmp}/payload.txt"; \
+    printf '%s\n' \
+      'name: pkgcheck' \
+      'arch: amd64' \
+      'platform: linux' \
+      'version: 1.0.0' \
+      'maintainer: Wischner <nobody@wischner.co.uk>' \
+      'description: packaging self-check' \
+      'contents:' \
+      '  - src: '"${tmp}"'/payload.txt' \
+      '    dst: /usr/share/pkgcheck/payload.txt' \
+      > "${tmp}/nfpm.yaml"; \
+    nfpm --version; \
+    nfpm pkg -p deb -f "${tmp}/nfpm.yaml" -t "${tmp}/pkgcheck.deb"; \
+    nfpm pkg -p rpm -f "${tmp}/nfpm.yaml" -t "${tmp}/pkgcheck.rpm"; \
+    dpkg-deb -I "${tmp}/pkgcheck.deb"; \
+    rpm -qip "${tmp}/pkgcheck.rpm"; \
+    command -v dpkg-shlibdeps >/dev/null; \
+    command -v fakeroot >/dev/null; \
+    rpmbuild --version; \
+    patchelf --version; \
+    command -v chrpath >/dev/null; \
+    command -v desktop-file-validate >/dev/null; \
+    command -v appstreamcli >/dev/null; \
+    command -v lintian >/dev/null; \
+    command -v rpmlint >/dev/null; \
+    zip -q "${tmp}/payload.zip" "${tmp}/payload.txt"; \
+    unzip -l "${tmp}/payload.zip"; \
+    7z a -bd -bso0 "${tmp}/payload.7z" "${tmp}/payload.txt"; \
+    7z l -bd "${tmp}/payload.7z"; \
+    tar -cf "${tmp}/payload.tar" -C "${tmp}" payload.txt; \
+    gzip -c "${tmp}/payload.txt" > "${tmp}/payload.txt.gz"; \
+    bzip2 -c "${tmp}/payload.txt" > "${tmp}/payload.txt.bz2"; \
+    xz -c "${tmp}/payload.txt" > "${tmp}/payload.txt.xz"; \
+    zstd -q -c "${tmp}/payload.txt" > "${tmp}/payload.txt.zst"; \
+    file "${tmp}/payload.zip" "${tmp}/payload.7z" "${tmp}/pkgcheck.deb" "${tmp}/pkgcheck.rpm"; \
+    sha256sum "${tmp}/payload.zip" "${tmp}/payload.7z"; \
+    rm -rf "${tmp}"; \
+    echo "Packaging checks passed."

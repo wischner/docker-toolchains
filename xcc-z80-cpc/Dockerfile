@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-ARG BASE_IMAGE=wischner/xcc-z80:2.10.0
+ARG BASE_IMAGE=wischner/xcc-z80:2.11.0
 
 # Assemble the current Amstrad CPC libgpx backend with XCC itself.
 #
@@ -55,8 +55,9 @@ RUN set -eux; \
 #
 # Martine's CLI entry point imports Fyne unconditionally, so it must be built
 # with CGO against the GL/X11 headers. The binary itself runs headless; the
-# final image carries only the corresponding shared libraries.
-FROM golang:1.25-bookworm AS martine-builder
+# final image carries only the corresponding shared libraries. Martine master
+# requires Go 1.27.
+FROM golang:1.27-bookworm AS martine-builder
 
 ARG MARTINE_REF=master
 
@@ -69,7 +70,9 @@ RUN set -eux; \
       libxrandr-dev libxxf86vm-dev pkg-config; \
     rm -rf /var/lib/apt/lists/*; \
     cd /tmp/martine; \
-    CGO_ENABLED=1 go build -trimpath -ldflags='-s -w' -o /tmp/martine-bin/martine ./cmd/martine; \
+    # Fyne's GLFW builds Wayland as well as X11 unless the x11 tag is set.
+    # This image ships the X11 libraries only.
+    CGO_ENABLED=1 go build -tags x11 -trimpath -ldflags='-s -w' -o /tmp/martine-bin/martine ./cmd/martine; \
     mkdir -p /opt/martine/bin /opt/martine/share/licenses/martine /opt/martine/share/doc/martine; \
     install -m 0755 /tmp/martine-bin/martine /opt/martine/bin/martine; \
     install -m 0644 /tmp/martine/LICENCE.md /opt/martine/share/licenses/martine/LICENCE.md; \
@@ -163,7 +166,7 @@ RUN set -eux; \
 
 FROM ${BASE_IMAGE}
 
-ARG IMG_VERSION=2.10.0
+ARG IMG_VERSION=2.11.0
 ARG XYZ_VERSION=2.5.1
 ARG LIBGPX_REF=main
 ARG AMSTRAD_CPC_MCP_REF=main
@@ -285,3 +288,23 @@ RUN set -eux; \
       /tmp/cpc-smoke-cpc-6128.bin /tmp/cpc-smoke.cdt /tmp/cpc-smoke.dsk \
       /tmp/cpc-smoke.zx0 /tmp/cpc-smoke.apl; \
     xcc --version
+
+
+# Packaging self-check: create and list a zip and a 7z, then remove them.
+RUN set -eu; \
+    tmp="$(mktemp -d)"; \
+    printf 'pkgcheck\n' > "${tmp}/payload.txt"; \
+    zip -q "${tmp}/payload.zip" "${tmp}/payload.txt"; \
+    unzip -l "${tmp}/payload.zip"; \
+    if command -v 7z >/dev/null 2>&1; then seven=7z; else seven=7zz; fi; \
+    "$seven" a -bd -bso0 "${tmp}/payload.7z" "${tmp}/payload.txt"; \
+    "$seven" l -bd "${tmp}/payload.7z"; \
+    tar -cf "${tmp}/payload.tar" -C "${tmp}" payload.txt; \
+    gzip -c "${tmp}/payload.txt" > "${tmp}/payload.txt.gz"; \
+    bzip2 -c "${tmp}/payload.txt" > "${tmp}/payload.txt.bz2"; \
+    xz -c "${tmp}/payload.txt" > "${tmp}/payload.txt.xz"; \
+    zstd -q -c "${tmp}/payload.txt" > "${tmp}/payload.txt.zst"; \
+    file "${tmp}/payload.zip" "${tmp}/payload.7z"; \
+    sha256sum "${tmp}/payload.zip" "${tmp}/payload.7z"; \
+    rm -rf "${tmp}"; \
+    echo "Packaging checks passed."

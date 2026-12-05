@@ -25,7 +25,7 @@ formats.
 ```bash
 docker run --rm -it \
   -v "$PWD":/work -w /work \
-  wischner/gcc-m68k-amiga:1.1.0 \
+  wischner/gcc-m68k-amiga:1.2.0 \
   bash
 ```
 
@@ -56,3 +56,12 @@ real Amiga or an external full-system emulator for chipset-level testing.
 
 Contributions are welcome. Please open an issue or pull request:
 <https://github.com/wischner/docker-toolchains>
+
+## Packaging
+
+Archive tools: `zip`, `unzip`, `tar`, `gzip`, `bzip2`, `xz`, `zstd`, and `7z`.
+`lha` (jlha-utils) creates Aminet `.lha` archives. `lhasa` extracts them, and `xdftool` writes ADF images.
+
+```bash
+lha c release.lha demo
+```

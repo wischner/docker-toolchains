@@ -6,7 +6,7 @@ Current image version: `1.2.0`
 
 ## What the image contains
 
-The image is based on `wischner/sdcc-z80:latest` and adds CP/M-oriented pieces on top of it.
+The image is based on `wischner/sdcc-z80:1.7.0` and adds CP/M-oriented pieces on top of it.
 
 Included tools:
 
@@ -65,7 +65,7 @@ Typical uses:
 docker run --rm -it \
   --user "$(id -u):$(id -g)" \
   -v "$(pwd)":/work -w /work \
-  wischner/sdcc-z80-cpm3:1.2.0 \
+  wischner/sdcc-z80-cpm3:1.3.0 \
   bash
 ```
 
@@ -88,7 +88,7 @@ Compile:
 docker run --rm -it \
   --user "$(id -u):$(id -g)" \
   -v "$(pwd)":/work -w /work \
-  wischner/sdcc-z80-cpm3:1.2.0 \
+  wischner/sdcc-z80-cpm3:1.3.0 \
   sdcc -o hello.ihx hello.c
 ```
 
@@ -98,7 +98,7 @@ Convert to a CP/M `.com` file:
 docker run --rm -it \
   --user "$(id -u):$(id -g)" \
   -v "$(pwd)":/work -w /work \
-  wischner/sdcc-z80-cpm3:1.2.0 \
+  wischner/sdcc-z80-cpm3:1.3.0 \
   sdobjcopy -I ihex -O binary hello.ihx hello.com
 ```
 
@@ -110,7 +110,7 @@ Create an empty floppy image:
 docker run --rm -it \
   --user "$(id -u):$(id -g)" \
   -v "$(pwd)":/work -w /work \
-  wischner/sdcc-z80-cpm3:1.2.0 \
+  wischner/sdcc-z80-cpm3:1.3.0 \
   cpmdisk create cpm3-floppy.img idpfdd --label CPM3 --datestamp
 ```
 
@@ -120,7 +120,7 @@ Add a compiled file:
 docker run --rm -it \
   --user "$(id -u):$(id -g)" \
   -v "$(pwd)":/work -w /work \
-  wischner/sdcc-z80-cpm3:1.2.0 \
+  wischner/sdcc-z80-cpm3:1.3.0 \
   cpmdisk add cpm3-floppy.img -u 0 hello.com
 ```
 
@@ -130,7 +130,7 @@ Inspect the result:
 docker run --rm -it \
   --user "$(id -u):$(id -g)" \
   -v "$(pwd)":/work -w /work \
-  wischner/sdcc-z80-cpm3:1.2.0 \
+  wischner/sdcc-z80-cpm3:1.3.0 \
   cpmdisk info cpm3-floppy.img
 ```
 
@@ -138,7 +138,7 @@ docker run --rm -it \
 docker run --rm -it \
   --user "$(id -u):$(id -g)" \
   -v "$(pwd)":/work -w /work \
-  wischner/sdcc-z80-cpm3:1.2.0 \
+  wischner/sdcc-z80-cpm3:1.3.0 \
   cpmdisk list cpm3-floppy.img -u 0
 ```
 
@@ -187,3 +187,11 @@ This image contains software from multiple upstream projects. License terms are 
 - SDCC: GPL-2.0-or-later
 - Alpine packages: various open source licenses
 - bundled upstream libraries and tools: see their respective repositories and release artifacts
+
+## Packaging
+
+Archive tools on `PATH`: `zip`, `unzip`, `tar`, `gzip`, `bzip2`, `xz`, `zstd`, 7-Zip (`7z` or `7zz`), `file`, and `sha256sum`.
+
+```bash
+zip app.zip app.bin
+```

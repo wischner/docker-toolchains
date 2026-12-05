@@ -1,7 +1,7 @@
 # ARM bare-metal toolchain (arm-none-eabi) + OpenOCD on Ubuntu
 FROM ubuntu:22.04
 
-ARG IMG_VERSION=1.2.0
+ARG IMG_VERSION=1.3.0
 
 LABEL org.opencontainers.image.title="gcc-arm-none-eabi" \
       org.opencontainers.image.description="ARM bare-metal toolchain (arm-none-eabi) with newlib, GDB, OpenOCD, and build tools on Ubuntu 22.04." \
@@ -44,6 +44,12 @@ RUN apt-get update && apt-get install -y \
     libnewlib-arm-none-eabi \
     libstdc++-arm-none-eabi-dev \
     libstdc++-arm-none-eabi-newlib \
+    zip \
+    unzip \
+    gzip \
+    bzip2 \
+    zstd \
+    p7zip-full \
     && rm -rf /var/lib/apt/lists/*
 
 # Toolchain location (binaries live in /usr/bin as arm-none-eabi-*)
@@ -87,3 +93,23 @@ RUN set -e; \
   arm-none-eabi-objdump -f /tmp/hello++.elf | head -n1; arm-none-eabi-size /tmp/hello++.elf; \
   rm -f /tmp/hello.c /tmp/hello.elf /tmp/hello.cpp /tmp/hello++.elf; \
   echo "Image ready."
+
+
+# Packaging self-check: create and list a zip and a 7z, then remove them.
+RUN set -eu; \
+    tmp="$(mktemp -d)"; \
+    printf 'pkgcheck\n' > "${tmp}/payload.txt"; \
+    zip -q "${tmp}/payload.zip" "${tmp}/payload.txt"; \
+    unzip -l "${tmp}/payload.zip"; \
+    if command -v 7z >/dev/null 2>&1; then seven=7z; else seven=7zz; fi; \
+    "$seven" a -bd -bso0 "${tmp}/payload.7z" "${tmp}/payload.txt"; \
+    "$seven" l -bd "${tmp}/payload.7z"; \
+    tar -cf "${tmp}/payload.tar" -C "${tmp}" payload.txt; \
+    gzip -c "${tmp}/payload.txt" > "${tmp}/payload.txt.gz"; \
+    bzip2 -c "${tmp}/payload.txt" > "${tmp}/payload.txt.bz2"; \
+    xz -c "${tmp}/payload.txt" > "${tmp}/payload.txt.xz"; \
+    zstd -q -c "${tmp}/payload.txt" > "${tmp}/payload.txt.zst"; \
+    file "${tmp}/payload.zip" "${tmp}/payload.7z"; \
+    sha256sum "${tmp}/payload.zip" "${tmp}/payload.7z"; \
+    rm -rf "${tmp}"; \
+    echo "Packaging checks passed."

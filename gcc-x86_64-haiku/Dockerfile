@@ -1,7 +1,7 @@
 # Haiku OS build tools (cross-compilation toolchain) on Ubuntu
 FROM ubuntu:22.04
 
-ARG IMG_VERSION=1.3.0
+ARG IMG_VERSION=1.4.0
 ARG HAIKU_COMMIT=master
 ARG HAIKU_PACKAGE_MIRROR=https://eu.hpkg.haiku-os.org
 ARG HAIKU_PACKAGE_BRANCH=master
@@ -56,6 +56,9 @@ RUN apt-get update && apt-get install -y \
     xz-utils \
     zstd \
     libzstd-dev \
+    gzip \
+    bzip2 \
+    p7zip-full \
     && rm -rf /var/lib/apt/lists/*
 
 # Clone Haiku buildtools and source (full history needed for git describe)
@@ -127,14 +130,19 @@ RUN echo "Building host package tool..." \
  && JAM_JOBS="$(nproc)" \
  && if [ "$JAM_JOBS" -gt 8 ]; then JAM_JOBS=8; fi \
  && echo "Running jam with ${JAM_JOBS} jobs" \
- && jam -j"${JAM_JOBS}" -sHAIKU_OUTPUT_DIR=${HAIKU_TOOLCHAIN_PATH}/build "<build>package" \
+ && jam -j"${JAM_JOBS}" -sHAIKU_OUTPUT_DIR=${HAIKU_TOOLCHAIN_PATH}/build "<build>package" "<build>package_repo" \
  && cd ${HAIKU_TOOLCHAIN_PATH}/build \
  \
  && echo "Locating host 'package' tool..." \
  && PACKAGE_TOOL="$(find "${HAIKU_TOOLCHAIN_PATH}/build/objects" -type f -path '*/tools/package/package' -executable 2>/dev/null | head -n1)" \
  && test -n "$PACKAGE_TOOL" \
  && echo "Found package tool: $PACKAGE_TOOL" \
- && install -m0755 "$PACKAGE_TOOL" /usr/local/bin/haiku-package \
+ && install -m0755 "$PACKAGE_TOOL" /usr/local/bin/package \
+ && ln -sfn package /usr/local/bin/haiku-package \
+ && PACKAGE_REPO_TOOL="$(find "${HAIKU_TOOLCHAIN_PATH}/build/objects" -type f -path '*/tools/package_repo/package_repo' -executable 2>/dev/null | head -n1)" \
+ && test -n "$PACKAGE_REPO_TOOL" \
+ && echo "Found package_repo tool: $PACKAGE_REPO_TOOL" \
+ && install -m0755 "$PACKAGE_REPO_TOOL" /usr/local/bin/package_repo \
  \
  && echo "Setting LD_LIBRARY_PATH for host package tool..." \
  && HOST_LINUX_LIB_DIR="$(find "${HAIKU_TOOLCHAIN_PATH}/build/objects" -type d -path '*/objects/linux/*/*/lib' 2>/dev/null | head -n1 || true)" \
@@ -230,8 +238,8 @@ COPY haiku-x86_64.cmake /opt/toolchains/haiku-x86_64.cmake
 
 
 # Pinned Native release SDK: public headers, libraries, CMake package and notices.
-ARG NATIVE_VERSION=v1.1.0
-ARG NATIVE_SHA256=56cffbdc4e52ae4460d1c76e762577aa1f177242c905373f8cc826eba0527b2e
+ARG NATIVE_VERSION=v1.1.5
+ARG NATIVE_SHA256=3f44c62137facb59f53aa7376dcb6dd53b56faa66a48d69018c969fae11902a8
 ENV NATIVE_SDK=/opt/native/haiku-x86_64
 ADD --checksum=sha256:${NATIVE_SHA256} https://github.com/wischner/native/releases/download/${NATIVE_VERSION}/native-${NATIVE_VERSION}-haiku-x86_64-sdk.tar.gz /tmp/native-sdk.tar.gz
 RUN set -eux; \
@@ -271,3 +279,48 @@ RUN set -eux; \
 LABEL org.opencontainers.image.native.version="${NATIVE_VERSION}" \
       org.opencontainers.image.native.sdk="haiku-x86_64" \
       org.opencontainers.image.native.sha256="${NATIVE_SHA256}"
+
+
+# Packaging self-check: a real .hpkg, a package repository, a zip, and a 7z.
+RUN set -eu; \
+    if [ -f /etc/profile.d/haiku-package.sh ]; then . /etc/profile.d/haiku-package.sh; fi; \
+    tmp="$(mktemp -d)"; \
+    printf '%s\n' \
+      'name pkgcheck' \
+      'version 1.0.0-1' \
+      'architecture x86_64' \
+      'summary "packaging self-check"' \
+      'description "packaging self-check"' \
+      'packager "Wischner <nobody@wischner.co.uk>"' \
+      'vendor "Wischner"' \
+      'licenses "MIT"' \
+      'copyrights "2026 Wischner"' \
+      'provides {' \
+      '	pkgcheck = 1.0.0' \
+      '}' > "${tmp}/PackageInfo"; \
+    package create -b -i "${tmp}/PackageInfo" "${tmp}/pkgcheck.hpkg"; \
+    package list "${tmp}/pkgcheck.hpkg"; \
+    printf '%s\n' \
+      'name pkgcheck' \
+      'vendor "Wischner"' \
+      'summary "packaging self-check"' \
+      'priority 1' \
+      'baseurl https://example.invalid/pkgcheck' \
+      'identifier "tag:wischner.co.uk,2026:repositories/pkgcheck"' \
+      'architecture x86_64' > "${tmp}/repo.info"; \
+    package_repo create "${tmp}/repo.info" "${tmp}/pkgcheck.hpkg"; \
+    package_repo list "${tmp}/repo"; \
+    printf 'pkgcheck\n' > "${tmp}/payload.txt"; \
+    zip -q "${tmp}/payload.zip" "${tmp}/payload.txt"; \
+    unzip -l "${tmp}/payload.zip"; \
+    7z a -bd -bso0 "${tmp}/payload.7z" "${tmp}/payload.txt"; \
+    7z l -bd "${tmp}/payload.7z"; \
+    tar -cf "${tmp}/payload.tar" -C "${tmp}" payload.txt; \
+    gzip -c "${tmp}/payload.txt" > "${tmp}/payload.txt.gz"; \
+    bzip2 -c "${tmp}/payload.txt" > "${tmp}/payload.txt.bz2"; \
+    xz -c "${tmp}/payload.txt" > "${tmp}/payload.txt.xz"; \
+    zstd -q -c "${tmp}/payload.txt" > "${tmp}/payload.txt.zst"; \
+    file "${tmp}/pkgcheck.hpkg" "${tmp}/payload.zip" "${tmp}/payload.7z"; \
+    sha256sum "${tmp}/payload.zip"; \
+    rm -rf "${tmp}"; \
+    echo "Packaging checks passed."

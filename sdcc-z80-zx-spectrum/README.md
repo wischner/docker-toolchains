@@ -143,3 +143,11 @@ Contributions are welcome. If you'd like to improve this image, feel free to ope
 ---
 
 This toolchain targets bare-metal ZX Spectrum builds.
+
+## Packaging
+
+Archive tools on `PATH`: `zip`, `unzip`, `tar`, `gzip`, `bzip2`, `xz`, `zstd`, 7-Zip (`7z` or `7zz`), `file`, and `sha256sum`.
+
+```bash
+zip app.zip app.bin
+```

@@ -10,7 +10,7 @@ and the standard CPC disk, graphics, and compression tools.
 ## Quick start
 
 ```bash
-export IMAGE=wischner/xcc-z80-cpc:2.10.0
+export IMAGE=wischner/xcc-z80-cpc:2.11.0
 
 # A 6128 disk program.
 docker run --rm -v "$PWD":/work -w /work $IMAGE sh -c '
@@ -168,3 +168,11 @@ UID/GID exactly.
 
 Licensed GPL-2.0-or-later AND GPL-3.0-or-later; see the component licences
 under each `/opt` prefix.
+
+## Packaging
+
+Archive tools on `PATH`: `zip`, `unzip`, `tar`, `gzip`, `bzip2`, `xz`, `zstd`, 7-Zip (`7z` or `7zz`), `file`, and `sha256sum`.
+
+```bash
+zip app.zip app.bin
+```

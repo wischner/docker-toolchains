@@ -4,7 +4,7 @@
 # - Base: sdcc-z80 (Alpine, includes SDCC + uCsim)
 # - Adds: cpmdisk for Partner-compatible CP/M disk image creation
 # - Replaces SDCC default Z80 includes/libs with library bundles synced into ./libraries
-ARG BASE_IMAGE=wischner/sdcc-z80:latest
+ARG BASE_IMAGE=wischner/sdcc-z80:1.7.0
 ARG IDP_EMU_VERSION=v1.3.0
 
 # Build the complete idp-emu runtime against musl instead of copying the
@@ -52,7 +52,7 @@ RUN set -eux; \
 
 FROM ${BASE_IMAGE}
 
-ARG IMG_VERSION=1.12.0
+ARG IMG_VERSION=1.13.0
 ARG CPMDISK_VERSION=v1.2.0
 ARG SNATCH_VERSION=latest
 ARG IDP_EMU_VERSION
@@ -282,3 +282,23 @@ RUN set -e; \
     cpmdisk add /tmp/smoke.img -u 0 /tmp/smoke.com; \
     cpmdisk list /tmp/smoke.img -u 0 | grep -i -F SMOKE.COM; \
     rm -f /tmp/smoke.c /tmp/smoke.ihx /tmp/smoke.com /tmp/smoke.img
+
+
+# Packaging self-check: create and list a zip and a 7z, then remove them.
+RUN set -eu; \
+    tmp="$(mktemp -d)"; \
+    printf 'pkgcheck\n' > "${tmp}/payload.txt"; \
+    zip -q "${tmp}/payload.zip" "${tmp}/payload.txt"; \
+    unzip -l "${tmp}/payload.zip"; \
+    if command -v 7z >/dev/null 2>&1; then seven=7z; else seven=7zz; fi; \
+    "$seven" a -bd -bso0 "${tmp}/payload.7z" "${tmp}/payload.txt"; \
+    "$seven" l -bd "${tmp}/payload.7z"; \
+    tar -cf "${tmp}/payload.tar" -C "${tmp}" payload.txt; \
+    gzip -c "${tmp}/payload.txt" > "${tmp}/payload.txt.gz"; \
+    bzip2 -c "${tmp}/payload.txt" > "${tmp}/payload.txt.bz2"; \
+    xz -c "${tmp}/payload.txt" > "${tmp}/payload.txt.xz"; \
+    zstd -q -c "${tmp}/payload.txt" > "${tmp}/payload.txt.zst"; \
+    file "${tmp}/payload.zip" "${tmp}/payload.7z"; \
+    sha256sum "${tmp}/payload.zip" "${tmp}/payload.7z"; \
+    rm -rf "${tmp}"; \
+    echo "Packaging checks passed."

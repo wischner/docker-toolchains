@@ -1,8 +1,8 @@
 # GCC x86_64 Linux Window Maker / WINGs development toolchain (Ubuntu 22.04)
-ARG BASE_IMAGE=wischner/gcc-x86_64-linux-x11:1.6.0
+ARG BASE_IMAGE=wischner/gcc-x86_64-linux-x11:1.8.0
 FROM ${BASE_IMAGE}
 
-ARG IMG_VERSION=1.5.0
+ARG IMG_VERSION=1.6.0
 ARG WINDOW_MAKER_REPOSITORY=https://github.com/retro-vault/window-maker.git
 ARG WINDOW_MAKER_REVISION=970ab4ba10e904a1ac53a830defdf02b37e629b7
 ARG WINDOW_MAKER_VERSION=0.96.0
@@ -303,8 +303,8 @@ RUN set -eux; \
 
 
 # Pinned Native release SDK: public headers, libraries, CMake package and notices.
-ARG NATIVE_VERSION=v1.1.0
-ARG NATIVE_SHA256=b886072e1bae36390905e2bd6d1892faf03fcf55abd85aebcce204e8abad587d
+ARG NATIVE_VERSION=v1.1.5
+ARG NATIVE_SHA256=4e8fae269572113de34a42d14548cf1b227f2cf674bb0be3dc55baa095dd96bb
 ENV NATIVE_SDK=/opt/native/linux-wmaker-x86_64
 ADD --checksum=sha256:${NATIVE_SHA256} https://github.com/wischner/native/releases/download/${NATIVE_VERSION}/native-${NATIVE_VERSION}-linux-wmaker-x86_64-sdk.tar.gz /tmp/native-sdk.tar.gz
 RUN set -eux; \
@@ -346,3 +346,47 @@ RUN set -eux; \
 LABEL org.opencontainers.image.native.version="${NATIVE_VERSION}" \
       org.opencontainers.image.native.sdk="linux-wmaker-x86_64" \
       org.opencontainers.image.native.sha256="${NATIVE_SHA256}"
+
+
+# Packaging self-check: one-file deb and rpm, plus zip and 7z.
+RUN set -eu; \
+    tmp="$(mktemp -d)"; \
+    printf 'pkgcheck\n' > "${tmp}/payload.txt"; \
+    printf '%s\n' \
+      'name: pkgcheck' \
+      'arch: amd64' \
+      'platform: linux' \
+      'version: 1.0.0' \
+      'maintainer: Wischner <nobody@wischner.co.uk>' \
+      'description: packaging self-check' \
+      'contents:' \
+      '  - src: '"${tmp}"'/payload.txt' \
+      '    dst: /usr/share/pkgcheck/payload.txt' \
+      > "${tmp}/nfpm.yaml"; \
+    nfpm --version; \
+    nfpm pkg -p deb -f "${tmp}/nfpm.yaml" -t "${tmp}/pkgcheck.deb"; \
+    nfpm pkg -p rpm -f "${tmp}/nfpm.yaml" -t "${tmp}/pkgcheck.rpm"; \
+    dpkg-deb -I "${tmp}/pkgcheck.deb"; \
+    rpm -qip "${tmp}/pkgcheck.rpm"; \
+    command -v dpkg-shlibdeps >/dev/null; \
+    command -v fakeroot >/dev/null; \
+    rpmbuild --version; \
+    patchelf --version; \
+    command -v chrpath >/dev/null; \
+    command -v desktop-file-validate >/dev/null; \
+    command -v appstreamcli >/dev/null; \
+    command -v lintian >/dev/null; \
+    command -v rpmlint >/dev/null; \
+    zip -q "${tmp}/payload.zip" "${tmp}/payload.txt"; \
+    unzip -l "${tmp}/payload.zip"; \
+    7z a -bd -bso0 "${tmp}/payload.7z" "${tmp}/payload.txt"; \
+    7z l -bd "${tmp}/payload.7z"; \
+    tar -cf "${tmp}/payload.tar" -C "${tmp}" payload.txt; \
+    gzip -c "${tmp}/payload.txt" > "${tmp}/payload.txt.gz"; \
+    bzip2 -c "${tmp}/payload.txt" > "${tmp}/payload.txt.bz2"; \
+    xz -c "${tmp}/payload.txt" > "${tmp}/payload.txt.xz"; \
+    zstd -q -c "${tmp}/payload.txt" > "${tmp}/payload.txt.zst"; \
+    file "${tmp}/payload.zip" "${tmp}/payload.7z" "${tmp}/pkgcheck.deb" "${tmp}/pkgcheck.rpm"; \
+    sha256sum "${tmp}/payload.zip" "${tmp}/payload.7z"; \
+    rm -rf "${tmp}"; \
+    echo "Packaging checks passed."

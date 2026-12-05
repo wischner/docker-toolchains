@@ -6,7 +6,7 @@ adds the Partner SDK, full and micro graphics libraries, the Squid serial
 protocol library, the PAKET package manager, disk/font host tools, and the
 complete Partner emulator package with its headless MCP server.
 
-Current image version: `2.11.0` (XCC Z80 `2.5.1`)
+Current image version: `2.12.0` (XCC Z80 `2.5.1`)
 
 ## Included components
 
@@ -249,7 +249,7 @@ image an x86-64 image.
 docker run --rm -it \
   --user "$(id -u):$(id -g)" \
   -v "$PWD":/work -w /work \
-  wischner/xcc-z80-idp:2.11.0 \
+  wischner/xcc-z80-idp:2.12.0 \
   xcc app.c -lsdk -o app.com
 ```
 
@@ -259,7 +259,7 @@ Open an interactive shell:
 docker run --rm -it \
   --user "$(id -u):$(id -g)" \
   -v "$PWD":/work -w /work \
-  wischner/xcc-z80-idp:2.11.0 \
+  wischner/xcc-z80-idp:2.12.0 \
   bash
 ```
 
@@ -276,4 +276,12 @@ recorded inside the image at:
 /opt/paket/share/metadata/paket.version
 /opt/paket/share/metadata/libsquid.version
 /opt/paket/share/metadata/squid-server.version
+```
+
+## Packaging
+
+Archive tools on `PATH`: `zip`, `unzip`, `tar`, `gzip`, `bzip2`, `xz`, `zstd`, 7-Zip (`7z` or `7zz`), `file`, and `sha256sum`.
+
+```bash
+zip app.zip app.bin
 ```

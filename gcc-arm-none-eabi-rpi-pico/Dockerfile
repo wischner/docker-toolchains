@@ -1,10 +1,10 @@
 # wischner/gcc-arm-none-eabi-rpi-pico
 # Extends the Ubuntu-based arm-none-eabi image with Pico/Pico W conveniences.
 
-ARG BASE_IMAGE=wischner/gcc-arm-none-eabi:1.2.0
+ARG BASE_IMAGE=wischner/gcc-arm-none-eabi:1.3.0
 FROM ${BASE_IMAGE}
 
-ARG IMG_VERSION=1.2.0
+ARG IMG_VERSION=1.3.0
 ARG UID=1000
 ARG GID=1000
 
@@ -97,3 +97,23 @@ RUN set -e; \
     echo "=== pioasm ===";     pioasm --help 2>/dev/null | head -n1 || true; \
     echo "=== picotool ===";   picotool -V || true; \
     echo "Pico layer ready."
+
+
+# Packaging self-check: create and list a zip and a 7z, then remove them.
+RUN set -eu; \
+    tmp="$(mktemp -d)"; \
+    printf 'pkgcheck\n' > "${tmp}/payload.txt"; \
+    zip -q "${tmp}/payload.zip" "${tmp}/payload.txt"; \
+    unzip -l "${tmp}/payload.zip"; \
+    if command -v 7z >/dev/null 2>&1; then seven=7z; else seven=7zz; fi; \
+    "$seven" a -bd -bso0 "${tmp}/payload.7z" "${tmp}/payload.txt"; \
+    "$seven" l -bd "${tmp}/payload.7z"; \
+    tar -cf "${tmp}/payload.tar" -C "${tmp}" payload.txt; \
+    gzip -c "${tmp}/payload.txt" > "${tmp}/payload.txt.gz"; \
+    bzip2 -c "${tmp}/payload.txt" > "${tmp}/payload.txt.bz2"; \
+    xz -c "${tmp}/payload.txt" > "${tmp}/payload.txt.xz"; \
+    zstd -q -c "${tmp}/payload.txt" > "${tmp}/payload.txt.zst"; \
+    file "${tmp}/payload.zip" "${tmp}/payload.7z"; \
+    sha256sum "${tmp}/payload.zip" "${tmp}/payload.7z"; \
+    rm -rf "${tmp}"; \
+    echo "Packaging checks passed."

@@ -1,10 +1,10 @@
 # GCC x86_64 GEMix development toolchain (Ubuntu 22.04)
-ARG BASE_IMAGE=wischner/gcc-x86_64-linux-x11:1.6.0
+ARG BASE_IMAGE=wischner/gcc-x86_64-linux-x11:1.8.0
 FROM ${BASE_IMAGE}
 
-ARG IMG_VERSION=1.7.0
-ARG GEM_REF=v1.0.7
-ARG GEM_COMMIT=432364e8f9ddf6760290dbedd8478447f58745a8
+ARG IMG_VERSION=1.8.0
+ARG GEM_REF=v1.0.8
+ARG GEM_COMMIT=2a355d4e036260fcf48669b3d3f50770b4e6f485
 ARG RASTA_COMMIT=9ef662dd1c28718f23a9d0a7461f6b836029b316
 ARG RASTA_SHA256=152322cce7b3ec46f5bc046d676a86b456b7342298b5c54afa2657d1fa73aac4
 
@@ -140,7 +140,7 @@ RUN set -eux; \
     ldconfig
 
 # The SDK ships libraries and headers but no pkg-config metadata.
-ARG IMG_VERSION=1.7.0
+ARG IMG_VERSION=1.8.0
 RUN set -eux; \
     install -d /usr/local/lib/pkgconfig; \
     pc() { \
@@ -187,9 +187,9 @@ RUN set -eux; \
 #   gemd:   calls go through libgem to a running gemd.
 # The pkg-config entries link the image's own GEM libraries (the SDK
 # copies are the same files) so the system C++ runtime is used at run time.
-ARG IMG_VERSION=1.7.0
-ARG NATIVE_REF=v1.1.0
-ARG NATIVE_COMMIT=58f14a5601e1b66da585a4c0c8671c6294c57af1
+ARG IMG_VERSION=1.8.0
+ARG NATIVE_REF=v1.1.5
+ARG NATIVE_COMMIT=ecf40f3d13cb94d526f83aba3d4153ff2f9d583a
 RUN set -eux; \
     git init /tmp/native-source; \
     git -C /tmp/native-source remote add origin https://github.com/wischner/native.git; \
@@ -397,3 +397,47 @@ RUN gcc -std=c11 -Wall -Wextra -pedantic -o /tmp/menu-smoke/check \
       /tmp/menu-smoke/smoke-menu.c $(pkg-config --cflags --libs gemix-gem) \
     && bash /tmp/menu-smoke/smoke-menu.sh /tmp/menu-smoke/check \
     && rm -rf /tmp/menu-smoke
+
+
+# Packaging self-check: one-file deb and rpm, plus zip and 7z.
+RUN set -eu; \
+    tmp="$(mktemp -d)"; \
+    printf 'pkgcheck\n' > "${tmp}/payload.txt"; \
+    printf '%s\n' \
+      'name: pkgcheck' \
+      'arch: amd64' \
+      'platform: linux' \
+      'version: 1.0.0' \
+      'maintainer: Wischner <nobody@wischner.co.uk>' \
+      'description: packaging self-check' \
+      'contents:' \
+      '  - src: '"${tmp}"'/payload.txt' \
+      '    dst: /usr/share/pkgcheck/payload.txt' \
+      > "${tmp}/nfpm.yaml"; \
+    nfpm --version; \
+    nfpm pkg -p deb -f "${tmp}/nfpm.yaml" -t "${tmp}/pkgcheck.deb"; \
+    nfpm pkg -p rpm -f "${tmp}/nfpm.yaml" -t "${tmp}/pkgcheck.rpm"; \
+    dpkg-deb -I "${tmp}/pkgcheck.deb"; \
+    rpm -qip "${tmp}/pkgcheck.rpm"; \
+    command -v dpkg-shlibdeps >/dev/null; \
+    command -v fakeroot >/dev/null; \
+    rpmbuild --version; \
+    patchelf --version; \
+    command -v chrpath >/dev/null; \
+    command -v desktop-file-validate >/dev/null; \
+    command -v appstreamcli >/dev/null; \
+    command -v lintian >/dev/null; \
+    command -v rpmlint >/dev/null; \
+    zip -q "${tmp}/payload.zip" "${tmp}/payload.txt"; \
+    unzip -l "${tmp}/payload.zip"; \
+    7z a -bd -bso0 "${tmp}/payload.7z" "${tmp}/payload.txt"; \
+    7z l -bd "${tmp}/payload.7z"; \
+    tar -cf "${tmp}/payload.tar" -C "${tmp}" payload.txt; \
+    gzip -c "${tmp}/payload.txt" > "${tmp}/payload.txt.gz"; \
+    bzip2 -c "${tmp}/payload.txt" > "${tmp}/payload.txt.bz2"; \
+    xz -c "${tmp}/payload.txt" > "${tmp}/payload.txt.xz"; \
+    zstd -q -c "${tmp}/payload.txt" > "${tmp}/payload.txt.zst"; \
+    file "${tmp}/payload.zip" "${tmp}/payload.7z" "${tmp}/pkgcheck.deb" "${tmp}/pkgcheck.rpm"; \
+    sha256sum "${tmp}/payload.zip" "${tmp}/payload.7z"; \
+    rm -rf "${tmp}"; \
+    echo "Packaging checks passed."

@@ -59,8 +59,25 @@ WORKDIR /tmp/amiga-gcc
 # then pin all fetched component repositories to the source date. Pin GCC
 # itself to an exact commit as an additional guard against selecting the wrong
 # compiler.
+# aminet.net was returning HTTP 502 for NDK3.2.lha and one vbcc archive.
+# ftp.fau.de is an Aminet mirror of the same paths. The upstream Makefile
+# still checks NDK3.2.lha against its pinned SHA-256. AmigaPorts/vbcc no
+# longer has a master branch; vbcc-20260112 is the branch `make v` can
+# date-pin. The second checkout restores both files, so this is applied again
+# for `make all`.
 RUN git clone "${AMIGA_GCC_REPOSITORY}" . && \
     git checkout --detach "${AMIGA_GCC_REVISION}" && \
+    rewrite_sources() { \
+      sed -i \
+        -e 's|https://aminet.net/|https://ftp.fau.de/aminet/|g' \
+        -e 's|http://aminet.net/|https://ftp.fau.de/aminet/|g' \
+        Makefile; \
+      sed -i -E 's|^(vbcc[[:space:]]+https://github.com/AmigaPorts/vbcc[[:space:]]+)master[[:space:]]*$|\1vbcc-20260112|' default-repos; \
+      if [ -f .repos ]; then \
+        sed -i -E 's|^(vbcc[[:space:]]+https://github.com/AmigaPorts/vbcc[[:space:]]+)master[[:space:]]*$|\1vbcc-20260112|' .repos; \
+      fi; \
+    }; \
+    rewrite_sources && \
     make branch mod=gcc branch="${AMIGA_GCC_BRANCH}" && \
     make branch mod=binutils branch="${AMIGA_BINUTILS_BRANCH}" && \
     make -j"$(nproc)" update PREFIX="${PREFIX}" NDK=3.2 && \
@@ -69,7 +86,8 @@ RUN git clone "${AMIGA_GCC_REPOSITORY}" . && \
     git -C projects/gcc checkout --detach "${AMIGA_GCC_GCC_REVISION}" && \
     git -C projects/binutils checkout --detach "${AMIGA_BINUTILS_REVISION}" && \
     test "$(cat projects/gcc/gcc/BASE-VER)" = "16.1.1b" && \
-    grep -Fq '[2.39.0]' projects/binutils/bfd/version.m4
+    grep -Fq '[2.39.0]' projects/binutils/bfd/version.m4 && \
+    rewrite_sources
 
 # Filesysbox 54.10 moved its FD file from include/fd to fd. The current
 # upstream SDK descriptor still names the old source path.
@@ -206,7 +224,7 @@ RUN mkdir -p python-dist && \
 
 FROM ubuntu:24.04
 
-ARG IMG_VERSION=1.1.0
+ARG IMG_VERSION=1.2.0
 ARG INSTALL_ALL_SDKS=1
 
 LABEL org.opencontainers.image.title="gcc-m68k-amiga" \
@@ -270,8 +288,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     xxd \
     xz-utils \
     zip \
+    bzip2 \
+    gzip \
+    zstd \
+    7zip \
+    jlha-utils \
     zlib1g && \
-    rm -rf /var/lib/apt/lists/*
+    rm -rf /var/lib/apt/lists/* && \
+    ln -sfn /usr/bin/jlha /usr/local/bin/lha
 
 COPY --from=builder /opt/amiga /opt/amiga
 COPY --from=builder /opt/amiga-source-metadata /usr/share/doc/amiga-toolchain
@@ -338,3 +362,25 @@ RUN for tool in gcc g++ cpp as ld ar ranlib nm objcopy objdump readelf size stri
       /tmp/smoke.png /tmp/smoke.raw /tmp/smoke.iff /tmp/roundtrip.ppm \
       /tmp/smoke.8svx /tmp/vamos-smoke.c /tmp/vamos-smoke && \
     echo "Optional SDK collection installed: ${INSTALL_ALL_SDKS}"
+
+
+# Packaging self-check: an LhA archive, a zip, and a 7z.
+RUN set -eu; \
+    tmp="$(mktemp -d)"; \
+    printf 'pkgcheck\n' > "${tmp}/payload.txt"; \
+    lha c "${tmp}/payload.lha" "${tmp}/payload.txt"; \
+    lha t "${tmp}/payload.lha"; \
+    command -v lhasa >/dev/null; \
+    zip -q "${tmp}/payload.zip" "${tmp}/payload.txt"; \
+    unzip -l "${tmp}/payload.zip"; \
+    7z a -bd -bso0 "${tmp}/payload.7z" "${tmp}/payload.txt"; \
+    7z l -bd "${tmp}/payload.7z"; \
+    tar -cf "${tmp}/payload.tar" -C "${tmp}" payload.txt; \
+    gzip -c "${tmp}/payload.txt" > "${tmp}/payload.txt.gz"; \
+    bzip2 -c "${tmp}/payload.txt" > "${tmp}/payload.txt.bz2"; \
+    xz -c "${tmp}/payload.txt" > "${tmp}/payload.txt.xz"; \
+    zstd -q -c "${tmp}/payload.txt" > "${tmp}/payload.txt.zst"; \
+    file "${tmp}/payload.lha" "${tmp}/payload.zip" "${tmp}/payload.7z"; \
+    sha256sum "${tmp}/payload.zip" "${tmp}/payload.lha"; \
+    rm -rf "${tmp}"; \
+    echo "Packaging checks passed."

@@ -1,7 +1,7 @@
 # SDCC Z80-only toolchain with uCsim sz80 (single-stage Alpine)
 FROM alpine:3.20
 
-ARG IMG_VERSION=1.6.0
+ARG IMG_VERSION=1.7.0
 ARG SDCC_VERSION=4.5.0
 ARG XYZ_VERSION=v1.3.0
 
@@ -26,7 +26,8 @@ RUN apk add --no-cache \
     libx11 libx11-dev libxext libxext-dev libxt libxt-dev \
     libxmu libxmu-dev libxpm libxpm-dev libice libice-dev libsm libsm-dev \
     libxau libxau-dev libxdmcp libxdmcp-dev \
-    perl texinfo
+    perl texinfo \
+    zip unzip gzip zstd 7zip file coreutils
 
 # Fonts.
 RUN apk add --no-cache \
@@ -143,3 +144,23 @@ RUN set -e; \
     test -f /usr/local/include/xdbgstub/xdbgstub.hpp; \
     echo "Checking DDD:"; \
     command -v ddd
+
+
+# Packaging self-check: create and list a zip and a 7z, then remove them.
+RUN set -eu; \
+    tmp="$(mktemp -d)"; \
+    printf 'pkgcheck\n' > "${tmp}/payload.txt"; \
+    zip -q "${tmp}/payload.zip" "${tmp}/payload.txt"; \
+    unzip -l "${tmp}/payload.zip"; \
+    if command -v 7z >/dev/null 2>&1; then seven=7z; else seven=7zz; fi; \
+    "$seven" a -bd -bso0 "${tmp}/payload.7z" "${tmp}/payload.txt"; \
+    "$seven" l -bd "${tmp}/payload.7z"; \
+    tar -cf "${tmp}/payload.tar" -C "${tmp}" payload.txt; \
+    gzip -c "${tmp}/payload.txt" > "${tmp}/payload.txt.gz"; \
+    bzip2 -c "${tmp}/payload.txt" > "${tmp}/payload.txt.bz2"; \
+    xz -c "${tmp}/payload.txt" > "${tmp}/payload.txt.xz"; \
+    zstd -q -c "${tmp}/payload.txt" > "${tmp}/payload.txt.zst"; \
+    file "${tmp}/payload.zip" "${tmp}/payload.7z"; \
+    sha256sum "${tmp}/payload.zip" "${tmp}/payload.7z"; \
+    rm -rf "${tmp}"; \
+    echo "Packaging checks passed."
