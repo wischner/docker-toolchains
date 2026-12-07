@@ -2,9 +2,9 @@
 ARG BASE_IMAGE=wischner/gcc-x86_64-linux-x11:1.8.0
 FROM ${BASE_IMAGE}
 
-ARG IMG_VERSION=1.6.0
+ARG IMG_VERSION=1.7.0
 ARG OPENLOOK_REPOSITORY=https://github.com/retro-vault/open-look.git
-ARG OPENLOOK_REVISION=4b8bfb184bdb2cf7c8bcaf0a4a98440314a0a4c7
+ARG OPENLOOK_REVISION=ae905ff0ac711ffa2597107a89a768a58aa39830
 
 LABEL org.opencontainers.image.title="gcc-x86_64-linux-openlook" \
       org.opencontainers.image.description="Complete GCC x86_64 Linux OpenLook/XView development toolchain layered on the Linux X11 base image." \
@@ -28,6 +28,7 @@ COPY sdk/ /opt/openlook-sdk/
 
 # libtirpc, libnsl, and Boost are development dependencies this port needs beyond
 # the X11 base. XView headers include <rpc/rpc.h> and <boost/preprocessor.hpp>.
+# cmdtool needs libvterm, Pango and libsixel for its UTF-8/image-capable terminal.
 # File Manager links libXpm, which the base already provides. MosaiX needs the
 # Chromium/CEF runtime dependencies below. OpenLook itself
 # is the CMake-native retro-vault port; no imake toolchain is required.
@@ -44,10 +45,19 @@ RUN apt-get update && apt-get install -y \
     libboost-dev \
     libnsl-dev \
     libtirpc-dev \
+    libvterm-dev libpango1.0-dev libsixel-dev \
+    locales tzdata ncurses-term \
+    fonts-firacode fonts-noto-color-emoji fonts-noto-cjk \
     libnss3 libnspr4 libatk1.0-0 libatk-bridge2.0-0 libatspi2.0-0 \
     libxcomposite1 libxdamage1 libxkbcommon0 libasound2 libgbm1 libcups2 \
     libgtk-3-0 \
     && rm -rf /var/lib/apt/lists/*
+
+# Supply all seven regional presets without changing the default UI language.
+RUN set -eu; \
+    for locale in en_US en_GB de_DE fr_FR it_IT es_ES sl_SI; do \
+      localedef -i "$locale" -f UTF-8 "$locale.UTF-8"; \
+    done
 
 # Install the complete OPENWINHOME tree from the upstream CMake rules:
 # libraries, headers (including xview_private), applications, fonts, images,
@@ -133,6 +143,9 @@ RUN set -eux; \
       test -d /usr/openwin/share/locale/C/props; \
       TERMINFO=/usr/openwin/share/terminfo infocmp sun-cmd >/dev/null; \
       test -f /usr/openwin/share/openlook/environment.sh; \
+      test -s /usr/openwin/share/fonts/openlook/terminal/SymbolsNerdFontMono-Regular.ttf; \
+      command -v openlook-regional; command -v shelltool; \
+      infocmp xterm-256color >/dev/null; \
       test -s /usr/openwin/lib/mosaix/cef/libcef.so; \
       test -s /usr/openwin/lib/mosaix/cef/icudtl.dat; \
       command -v olwm; command -v openlook-xephyr; command -v filemgr; command -v clock; \

@@ -131,7 +131,7 @@ The following images include [Native v1.1.5](https://github.com/wischner/native/
 | `gcc-x86_64-gemix` | `1.8.0` | GEMix hosted and gemd |
 | `gcc-x86_64-linux-sdl` | `1.5.0` | SDL2 |
 | `gcc-x86_64-linux-motif` | `1.6.0` | OpenMotif |
-| `gcc-x86_64-linux-openlook` | `1.6.0` | OpenLook / XView |
+| `gcc-x86_64-linux-openlook` | `1.7.0` | OpenLook / XView |
 | `gcc-x86_64-linux-window-maker` | `1.6.0` | Window Maker / WINGs |
 | `gcc-x86_64-windows-mingw-w64` | `1.3.0` | Windows |
 | `gcc-x86_64-haiku` | `1.4.0` | Haiku |
