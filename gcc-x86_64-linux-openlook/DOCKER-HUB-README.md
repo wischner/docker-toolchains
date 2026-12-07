@@ -7,7 +7,7 @@
 It is designed for legacy OpenLook desktop software, XView applications, and
 `olwm` environments using the CMake-native `retro-vault/open-look` port.
 
-Version **1.7.0** includes [OpenLook v0.7.0](https://github.com/retro-vault/open-look/releases/tag/v0.7.0),
+Version **1.7.1** includes [OpenLook v0.7.0](https://github.com/retro-vault/open-look/releases/tag/v0.7.0),
 pinned to commit `ae905ff0ac711ffa2597107a89a768a58aa39830`.
 The SDK and runtime use `/usr/openwin`; configuration lives in `/etc/openlook`
 and runtime assets in `/usr/openwin/share/openlook`.
@@ -103,11 +103,15 @@ Contributions are welcome. Please open an issue or pull request:
 
 ## Native C++ SDK
 
-Image `1.7.0` includes [Native v1.1.5](https://github.com/wischner/native/releases/tag/v1.1.5)
+Image `1.7.1` includes [Native v1.1.6](https://github.com/wischner/native/releases/tag/v1.1.6)
 for `linux-openlook-x86_64` in `/opt/native/linux-openlook-x86_64` (`$NATIVE_SDK`).
 The release archive is SHA-256 pinned and includes `libnative.a`, public headers,
 dependency libraries, `manifest.json`, licenses, and the `Native::Native` CMake target.
 The image build compiles and links a consumer against this installed SDK.
+Native v1.1.6 fixes OpenLook button captions, keyboard focus traversal, and
+window teardown.
+`LD_LIBRARY_PATH` prefers the SDK's bundled libraries so its XView fixes are
+also used at runtime.
 
 Configure consumers with `-DNative_DIR="$NATIVE_SDK/lib/cmake/Native"`, then
 use `find_package(Native CONFIG REQUIRED)` and link `Native::Native`.

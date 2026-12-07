@@ -2,7 +2,7 @@
 ARG BASE_IMAGE=wischner/gcc-x86_64-linux-x11:1.8.0
 FROM ${BASE_IMAGE}
 
-ARG IMG_VERSION=1.7.0
+ARG IMG_VERSION=1.7.1
 ARG OPENLOOK_REPOSITORY=https://github.com/retro-vault/open-look.git
 ARG OPENLOOK_REVISION=ae905ff0ac711ffa2597107a89a768a58aa39830
 
@@ -171,8 +171,8 @@ RUN set -eux; \
 
 
 # Pinned Native release SDK: public headers, libraries, CMake package and notices.
-ARG NATIVE_VERSION=v1.1.5
-ARG NATIVE_SHA256=bce67e324e99752cdc68f9ef508be17a58122bdcb3bacd4e4969b027c94dfe5f
+ARG NATIVE_VERSION=v1.1.6
+ARG NATIVE_SHA256=7d0c54b2f731bfaa69f669e39485efa0962e84a305c46119aa6e9da127683eea
 ENV NATIVE_SDK=/opt/native/linux-openlook-x86_64
 ADD --checksum=sha256:${NATIVE_SHA256} https://github.com/wischner/native/releases/download/${NATIVE_VERSION}/native-${NATIVE_VERSION}-linux-openlook-x86_64-sdk.tar.gz /tmp/native-sdk.tar.gz
 RUN set -eux; \
@@ -185,6 +185,10 @@ RUN set -eux; \
     test -s "${NATIVE_SDK}/manifest.json"; \
     printf '%s\n' "${NATIVE_VERSION}" > "${NATIVE_SDK}/.version"; \
     printf '%s\n' "${NATIVE_SHA256}" > "${NATIVE_SDK}/.sha256"
+
+# Native bundles XView fixes beyond the base OpenLook release. Prefer those
+# libraries at runtime as well as when linking SDK consumers.
+ENV LD_LIBRARY_PATH=${NATIVE_SDK}/lib:/usr/openwin/lib
 
 # Compile and link a consumer using only the installed SDK's public interface.
 RUN set -eux; \
@@ -209,6 +213,7 @@ RUN set -eux; \
     ldd /tmp/native-consumer/build/native_consumer > /tmp/native-consumer/ldd.txt; \
     cat /tmp/native-consumer/ldd.txt; \
     ! grep -q "not found" /tmp/native-consumer/ldd.txt; \
+    grep -F "libxview.so.1 => ${NATIVE_SDK}/lib/libxview.so.1" /tmp/native-consumer/ldd.txt; \
     rm -rf /tmp/native-consumer
 
 LABEL org.opencontainers.image.native.version="${NATIVE_VERSION}" \
